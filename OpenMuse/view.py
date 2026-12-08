@@ -9,12 +9,22 @@ Features:
 - Visuals: Battery Text (Top Right), Y-Axis Ticks, Detailed Grid, Signal Quality.
 """
 
+import sys
 import time
 import numpy as np
 from vispy import app, gloo
 from vispy.util.transforms import ortho
 from vispy.visuals import TextVisual
 from .utils import configure_lsl_api_cfg
+
+
+def _ui_font_face() -> str:
+    """Font that can render Japanese channel labels."""
+    if sys.platform == "darwin":
+        return "Hiragino Sans"
+    if sys.platform == "win32":
+        return "Yu Gothic UI"
+    return "Noto Sans CJK JP"
 
 # --- SIGNAL SHADERS ---
 VERT_SHADER = """
@@ -40,7 +50,7 @@ void main() {
     float current_x = mod(sample_idx - u_offset + u_n_samples, u_n_samples);
 
     // Margins
-    float margin_left = 0.12;
+    float margin_left = 0.28;
     float margin_right = 0.05;
     float plot_width = 1.0 - margin_left - margin_right;
 
@@ -68,6 +78,20 @@ FRAG_SHADER = """
 varying vec4 v_color;
 void main() { gl_FragColor = v_color; }
 """
+
+# Display order for EEG electrodes (top to bottom). AUX inputs are unused.
+_EEG_DISPLAY_ORDER = {
+    "EEG_AF7": 0,
+    "EEG_AF8": 1,
+    "EEG_TP9": 2,
+    "EEG_TP10": 3,
+}
+_EEG_DISPLAY_LABELS = {
+    "EEG_AF7": "EEG_AF7\n（左額）",
+    "EEG_AF8": "EEG_AF8\n（右額）",
+    "EEG_TP9": "EEG_TP9\n（左耳付近）",
+    "EEG_TP10": "EEG_TP10\n（右耳付近）",
+}
 
 
 class RealtimeViewer:
@@ -111,6 +135,9 @@ class RealtimeViewer:
             is_eeg = "EEG" in s_name.upper()
 
             for ch_i, ch_name in enumerate(stream.info.ch_names):
+                if ch_name.startswith("AUX_"):
+                    continue
+
                 if is_eeg:
                     col = colors_eeg[ch_i % 4]
                     rng = 800.0  # uV
@@ -147,9 +174,16 @@ class RealtimeViewer:
                     }
                 )
 
-        # Sort channels for consistent display order: EEG at top, then ACCGYRO, then OPTICS at bottom
-        # Lower sort_order appears at TOP of display (higher data_idx)
-        self.channel_info.sort(key=lambda c: (c["sort_order"], c["name"]), reverse=True)
+        # Sort: EEG at top (AF7, AF8, TP9, TP10), then ACCGYRO, then OPTICS.
+        # Higher data_idx is drawn at the top, so reverse=True.
+        self.channel_info.sort(
+            key=lambda c: (
+                c["sort_order"],
+                _EEG_DISPLAY_ORDER.get(c["name"], 99),
+                c["name"],
+            ),
+            reverse=True,
+        )
 
         # Assign data_idx after sorting
         for idx, ch in enumerate(self.channel_info):
@@ -243,7 +277,13 @@ class RealtimeViewer:
         for ch in self.channel_info:
             # Channel Name (Left)
             t = TextVisual(
-                ch["name"], color="white", font_size=8, bold=True, anchor_x="right"
+                _EEG_DISPLAY_LABELS.get(ch["name"], ch["name"]),
+                color="white",
+                font_size=8,
+                bold=True,
+                face=_ui_font_face(),
+                anchor_x="left",
+                anchor_y="center",
             )
             self.lbl_names.append(t)
 
@@ -295,7 +335,7 @@ class RealtimeViewer:
         w, h = self.canvas.size
 
         # --- Plot margins (must match shader) ---
-        margin_left = 0.12
+        margin_left = 0.28
         margin_right = 0.05
         margin_bottom = 0.05
 
@@ -333,7 +373,7 @@ class RealtimeViewer:
         margin_bottom = 0.05
         margin_top = 0.03
         h_plot = 1.0 - margin_bottom - margin_top
-        margin_left = 0.12
+        margin_left = 0.28
         margin_right = 0.05
 
         for i in range(self.total_channels):
@@ -505,9 +545,8 @@ class RealtimeViewer:
         self.lbl_bat.pos = ((1.0 - margin_norm_x) * w, margin_norm_y * h)
 
         # Shader margins for left/right
-        shader_margin_left = 0.12
-        label_offset = 0.03
-        tick_offset = 0.005
+        shader_margin_left = 0.28
+        tick_offset = 0.008
 
         for ch in self.channel_info:
             # Channel slot geometry in pixels
@@ -521,12 +560,11 @@ class RealtimeViewer:
             y_px_top = h * (1.0 - (y_rel_center + slot_h_rel * padding_factor))
             y_px_bot = h * (1.0 - (y_rel_center - slot_h_rel * padding_factor))
 
-            # Name
-            label_x = w * (shader_margin_left - label_offset)
-            label_x = np.clip(label_x, 2, w - 2)
+            # Name (two-line, left-aligned so Japanese is not clipped)
+            label_x = max(8, w * 0.012)
             lbl_name = self.lbl_names[ch["data_idx"]]
             lbl_name.pos = (label_x, y_px_center)
-            lbl_name.font_size = max(4, int(BASE_FONT_NAME * scale_factor))
+            lbl_name.font_size = max(7, int(BASE_FONT_NAME * scale_factor))
 
             # Quality
             lbl_q = self.lbl_qual[ch["data_idx"]]
@@ -656,6 +694,13 @@ class RealtimeViewer:
                 print("Viewer closed.")
 
 
+def _device_id_from_stream_name(name: str) -> str:
+    """Extract device ID from an LSL stream name like 'Muse-EEG (00:55:DA:B9:FA:20)'."""
+    if "(" in name and ")" in name:
+        return name.split("(")[-1].split(")")[0].strip()
+    return "unknown"
+
+
 def view(stream_name=None, address=None, window_duration=10.0, **kwargs):
     """View LSL streams in real-time.
 
@@ -677,6 +722,7 @@ def view(stream_name=None, address=None, window_duration=10.0, **kwargs):
     print("Scanning for available LSL streams...")
     infos = resolve_streams()
     found_names = []
+    selected_device_id = "unknown"
 
     if stream_name:
         # If a specific name is requested, try to find it exactly or as a substring
@@ -694,6 +740,9 @@ def view(stream_name=None, address=None, window_duration=10.0, **kwargs):
         if not found_names:
             # Fallback: try to connect to it directly (maybe it wasn't resolved yet)
             found_names = [stream_name]
+
+        if found_names:
+            selected_device_id = _device_id_from_stream_name(found_names[0])
     else:
         # Auto-detect Muse streams (format: Muse-TYPE (DEVICE_ID))
         # Collect streams by device address
@@ -703,11 +752,7 @@ def view(stream_name=None, address=None, window_duration=10.0, **kwargs):
             n = info.name
             if "Muse" in n:
                 if any(t in n for t in ["EEG", "ACCGYRO", "OPTICS", "BATTERY"]):
-                    # Extract device ID from stream name (e.g., "Muse-EEG (00:55:DA:B9:FA:20)")
-                    if "(" in n and ")" in n:
-                        device_id = n.split("(")[-1].split(")")[0].strip()
-                    else:
-                        device_id = "unknown"
+                    device_id = _device_id_from_stream_name(n)
 
                     if device_id not in device_streams:
                         device_streams[device_id] = []

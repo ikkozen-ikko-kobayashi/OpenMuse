@@ -1,5 +1,17 @@
 # OpenMuse
 
+> [!NOTE]
+> This is a fork of [DominiqueMakowski/OpenMuse](https://github.com/DominiqueMakowski/OpenMuse).
+> It adds tools to record webcam video alongside a Muse EEG session and to view both time-synchronized
+> (`record_video.py`, `sync_view.py`, `spectrum_browser.py`, `background.py`, `list_cameras.py`, `eeg_frequency_analysis.py`).
+> It also changes `OpenMuse view`: AUX channels are hidden, EEG channels are ordered AF7, AF8, TP9, TP10,
+> and their labels include the electrode position in Japanese (needs a Japanese font such as Noto Sans CJK JP on Linux).
+> 日本語の説明は [README.ja.md](README.ja.md) をご覧ください。
+>
+> **License:** The upstream project declares the MIT License in `pyproject.toml`, but does not include a LICENSE file.
+> The additions in this fork are released under the MIT License, © 2026 Ikko Kobayashi.
+> `models/selfie_segmenter.tflite` is a MediaPipe model distributed under the Apache License 2.0.
+
 *The Open Python Muse S Athena EEG Decoder*
 
 [![CI](https://github.com/DominiqueMakowski/OpenMuse/actions/workflows/ci.yml/badge.svg)](https://github.com/DominiqueMakowski/OpenMuse/actions/workflows/ci.yml)

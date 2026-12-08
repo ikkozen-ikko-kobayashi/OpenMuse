@@ -23,6 +23,32 @@ classifiers = [
   "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+# Tools added in this fork: record_video.py, sync_view.py, spectrum_browser.py,
+# background.py, list_cameras.py, eeg_frequency_analysis.py
+# Install with: uv sync --extra video
+# With pip: pip install -e ".[video]", then remove the duplicate OpenCV:
+#   pip uninstall -y opencv-python-headless
+#   pip install --force-reinstall --no-deps opencv-contrib-python
+video = [
+  "numpy>=2.0",  # np.trapezoid
+  "mediapipe>=0.10",
+  "mne>=1.10",
+  "mne-videobrowser>=0.2.1",
+  "pyqtgraph>=0.13",
+  "qtpy>=2.0",
+  "PyQt6>=6.5",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+# mediapipe brings opencv-contrib-python (cv2 with GUI support, needed for
+# cv2.imshow). mne-videobrowser asks for opencv-python-headless, which installs
+# the same cv2 module without GUI support, so keep it out.
+exclude-dependencies = ["opencv-python-headless"]
+
 [project.scripts]
 OpenMuse = "OpenMuse.cli:main"
 

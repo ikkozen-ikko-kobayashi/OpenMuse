@@ -11,3 +11,11 @@ dist/
 secret/
 validation/*.xdf
 validation/*.txt
+
+# Personal recordings (video, EEG, camera images) at the repository root only
+/*.mp4
+/*_video_frames.csv
+/*_raw.txt
+/session_raw_*.txt
+/camera_*.jpg
+/data_*.txt
