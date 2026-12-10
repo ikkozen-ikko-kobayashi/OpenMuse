@@ -37,20 +37,15 @@
 
 ## インストール
 
-ターミナルを開き、GitHub から次のコマンドでインストールします。
+このリポジトリは、Muse の脳波と Web カメラの動画を同時に記録し、時刻を合わせて表示するためのものです。リポジトリを `git clone` で取得し、次のどちらかの方法で環境を作ります。OpenMuse 本体（記録・ストリーミング・リアルタイム表示）も一緒に入ります。
 
-```powershell
-pip install https://github.com/DominiqueMakowski/OpenMuse/zipball/main
-```
-
-### 動画の録画・同期表示ツールを使う場合（この fork で追加）
-
-`record_video.py`、`sync_view.py` などを使うときは、次のどちらかの方法で環境を作ります。
+> [!NOTE]
+> 動画のツールを使わず、fork 元の OpenMuse だけを使う場合は、[fork 元の README](https://github.com/DominiqueMakowski/OpenMuse) の手順（`pip install https://github.com/DominiqueMakowski/OpenMuse/zipball/main`）で入れてください。
 
 - **方法1：uv（おすすめ）** … Python 本体と必要なパッケージを、決まったバージョンでまとめて入れられます。OpenCV の重複も自動で防ぎます
 - **方法2：pip** … 追加のツールなしで入れられます。インストール後に OpenCV の片付けが必要です
 
-#### 方法1：uv を使う（おすすめ）
+### 方法1：uv を使う（おすすめ）
 
 **1. uv をインストールする（初回のみ）**
 
@@ -102,7 +97,7 @@ uv run python record_video.py --output session_video.mp4
 uv run python sync_view.py --raw session_raw.txt --video session_video.mp4
 ```
 
-#### 方法2：pip を使う
+### 方法2：pip を使う
 
 Python 3.12 以上が必要です（`python3 --version` で確認できます。Windows では `python --version`）。
 
@@ -188,7 +183,7 @@ python sync_view.py --raw session_raw.txt --video session_video.mp4
 
 ## 使い方
 
-パッケージをインストールしたあと、ターミナルで次のコマンドを使います。
+パッケージをインストールしたあと、リポジトリのフォルダ（`OpenMuse`）で次のコマンドを使います。方法1（uv）で入れた場合は、各コマンドの先頭に `uv run` を付けます（例：`uv run OpenMuse find`）。方法2（pip）の場合は、`.venv` を有効にしてから実行します。
 
 ### Muse デバイスを探す
 
