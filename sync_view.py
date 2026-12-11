@@ -17,12 +17,14 @@ Usage:
 """
 
 import argparse
+import signal
 from datetime import datetime
 from pathlib import Path
 
 import mne
 import pandas as pd
 import pyqtgraph as pg
+from qtpy.QtCore import QTimer
 from qtpy.QtWidgets import QApplication
 
 import OpenMuse
@@ -334,6 +336,21 @@ def main() -> None:
         media_aligners=[[video_aligner], [identity_aligner]],
         media_browser_titles=["Video Browser", "Spectrum"],
     )
+    # Ctrl+C in the terminal: close every window, same as clicking x.
+    # Python only handles signals while it runs Python code, and the Qt event
+    # loop is C++, so a no-op timer gives it a chance every 200 ms. Without
+    # this, Ctrl+C does nothing until some Python callback happens to run,
+    # and then fails inside it with a KeyboardInterrupt traceback.
+    def _close_on_ctrl_c(*_args) -> None:
+        print("\nCtrl+C - closing the windows ...")
+        app.closeAllWindows()
+        app.quit()
+
+    signal.signal(signal.SIGINT, _close_on_ctrl_c)
+    ctrl_c_timer = QTimer()
+    ctrl_c_timer.timeout.connect(lambda: None)
+    ctrl_c_timer.start(200)
+
     app.exec_()
     print("Window closed.")
 
