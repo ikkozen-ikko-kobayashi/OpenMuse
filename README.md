@@ -11,6 +11,7 @@
 > **License:** The upstream project declares the MIT License in `pyproject.toml`, but does not include a LICENSE file.
 > The additions in this fork are released under the MIT License, © 2026 Ikko Kobayashi.
 > `models/selfie_segmenter.tflite` is a MediaPipe model distributed under the Apache License 2.0.
+> `backgrounds/sample.jpg` is cropped to 16:9 from a CC0 photo by Alina Kakshapati ([WordPress Photo Directory](https://wordpress.org/photos/photo/2346a53b34/)).
 
 *The Open Python Muse S Athena EEG Decoder*
 

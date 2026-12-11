@@ -10,6 +10,7 @@
 > **ライセンス：** fork 元は `pyproject.toml` で MIT ライセンスと表明していますが、LICENSE ファイルは含まれていません。
 > この fork で追加した部分は MIT ライセンスで公開します（© 2026 Ikko Kobayashi）。
 > `models/selfie_segmenter.tflite` は MediaPipe のモデルで、Apache License 2.0 で配布されています。
+> `backgrounds/sample.jpg` は、Alina Kakshapati さんの写真（[WordPress 写真ディレクトリ](https://wordpress.org/photos/photo/2346a53b34/)、CC0）を 16:9 に切り抜いたものです。
 
 *The Open Python Muse S Athena EEG Decoder*
 
@@ -93,9 +94,11 @@ uv run python -c "import cv2, mediapipe; print('OK', cv2.__version__)"
 
 ```bash
 uv run OpenMuse find
-uv run python record_video.py --output session_video.mp4
-uv run python sync_view.py --raw session_raw.txt --video session_video.mp4
+uv run python record_session.py
+uv run python sync_view.py
 ```
+
+詳しくは「[脳波と動画を同時に記録して再生する](#脳波と動画を同時に記録して再生する)」を見てください。
 
 ### 方法2：pip を使う
 
@@ -170,14 +173,181 @@ python -c "import cv2, mediapipe; print('OK', cv2.__version__)"
 
 ```bash
 OpenMuse find
-python record_video.py --output session_video.mp4
-python sync_view.py --raw session_raw.txt --video session_video.mp4
+python record_session.py
+python sync_view.py
 ```
+
+詳しくは「[脳波と動画を同時に記録して再生する](#脳波と動画を同時に記録して再生する)」を見てください。
 
 > [!NOTE]
 > - `pip install opencv-python` は実行しないでください。OpenCV が重複し、録画中のプレビュー画面が表示されなくなることがあります（必要な OpenCV は、方法1・方法2の手順で入ります）。
 > - 背景ぼかしに使う mediapipe が Intel 版の Mac に対応していないため、Intel 版の Mac ではインストールに失敗します（Apple Silicon の Mac と Windows は対応）。
 > - pip で入るパッケージのバージョンは、インストールした日によって変わります。うまく動かない場合は、方法1（uv）を試してください。
+
+
+
+## 脳波と動画を同時に記録して再生する
+
+リポジトリのフォルダ（`OpenMuse`）で実行します。方法1（uv）で入れた場合は、各コマンドの先頭に `uv run` を付けます（例：`uv run python record_session.py`）。方法2（pip）の場合は、`.venv` を有効にしてから実行します。
+
+### 1. 初回の準備
+
+**1-1. カメラの番号を調べる**
+
+```bash
+python list_cameras.py
+```
+
+- 番号 0〜3 のカメラで1枚ずつ撮影し、`camera_<番号>_<方式>.jpg` としてフォルダに保存します。画像を開けば、どの番号がどのカメラか（内蔵カメラ、iPhone など）が分かります
+- 録画するときと同じ状態（照明をつけ、カメラを自分に向ける）で実行してください
+- 表示の読み方：
+  - `OK -> camera_1_auto.jpg`：撮影できた。画像で何が写っているかを確認する
+  - `opened but no non-black frame`：カメラはあるが、真っ黒な映像しか来ない（iPhone を置いている、レンズがふさがれている、など）
+  - `could not open` / `out device of bound`：その番号のカメラはない（正常）
+  - `not authorized to capture video`：カメラの使用が許可されていない。macOS の「システム設定 → プライバシーとセキュリティ → カメラ」で、使っているターミナルのアプリをオンにする
+- 画像には部屋や顔が写るので、確認したら削除してください（`camera_*.jpg` は commit されない設定になっています）
+
+**1-2. 設定ファイルを作る**
+
+デバイスのアドレスやカメラの番号を、設定ファイルに一度だけ書きます。
+
+macOS：
+
+```bash
+cp session_config.example.toml session_config.toml
+```
+
+Windows（PowerShell）：
+
+```powershell
+copy session_config.example.toml session_config.toml
+```
+
+`session_config.toml` をテキストエディタで開き、次の項目を書き換えます。
+
+```toml
+address = "<OpenMuse find で表示されたアドレス>"     # 例：00:55:DA:B9:FA:20
+camera = 1                                          # 1-1 で調べた番号
+background = "image"                                # none（そのまま）/ blur（ぼかし）/ image（画像に差し替え）
+background_image = "backgrounds/sample.jpg"         # image のときに使う画像
+```
+
+- `session_config.toml` は commit されない設定になっているので、自分のアドレスが公開されることはありません
+
+**1-3. 背景画像を選ぶ（`background = "image"` のときだけ）**
+
+- サンプルの背景画像 `backgrounds/sample.jpg`（窓辺の観葉植物。Alina Kakshapati さんの [CC0 の写真](https://wordpress.org/photos/photo/2346a53b34/) を 16:9 に切り抜いたもの）が入っているので、そのまま使えます
+- 自分の画像を使う場合は、`backgrounds/` フォルダに置き、`background_image` にそのパスを書きます（例：`backgrounds/my_room.jpg`）。`backgrounds/` に置いた自分の画像は commit されません
+- 画像はカメラの映像と同じ大きさに引き伸ばされます。ゆがませたくない場合は、**カメラと同じ横長（16:9）の画像**（例：1920×1080）を使ってください
+- 素材サイトの画像などを使う場合は、録画した動画を公開してよいか、利用規約を確認してください
+
+### 2. 記録する
+
+```bash
+python record_session.py
+```
+
+1つのコマンドで、次の3つが同時に動きます。
+
+1. 脳波のストリーミングと記録（Muse に接続して、データが届くまで待ちます）
+2. 生の波形の表示（`OpenMuse view`）
+3. 動画の録画（プレビュー画面が開きます）
+
+止めるときは、動画のウィンドウで `q` を押すか、ターミナルで Ctrl+C を押します。3つともまとめて終了し、最後に保存先と再生用のコマンドが表示されます。
+
+記録は、起動した日時（秒まで）の名前のフォルダに保存されます。
+
+```
+recordings/
+  2026-12-10_153012/
+    eeg.txt            ← 脳波
+    video.mp4          ← 動画
+    video_frames.csv   ← 動画の各フレームの時刻（同期に使います）
+    stream.log         ← 脳波の記録の出力
+    view.log           ← 波形の表示の出力
+    video.log          ← 録画の出力
+```
+
+- うまく動かないときは、各ログファイルを見てください
+- **同じネットワークで複数の Muse を使うときの注意**：脳波の配信（LSL）は、同じネットワーク内の別のパソコンからも見えます。近くで別の人が同時に記録していると、データが届いたかどうかの判定や波形の表示（`OpenMuse view`）で、他の人の Muse を拾うことがあります。波形の画面上部の「Device:」が自分のアドレスになっているか確認してください。記録されるファイル（`eeg.txt`）は、設定したアドレスの Muse のものです
+- 何の記録か分かるように、あとからフォルダ名の後ろにメモを付けても構いません（例：`2026-12-10_153012_読書`）
+- `recordings/` は commit されない設定になっています
+
+### 3. 再生する
+
+いちばん最近の記録を再生する：
+
+```bash
+python sync_view.py
+```
+
+特定の記録を再生する（フォルダ名は Tab キーで補完できます）：
+
+```bash
+python sync_view.py recordings/2026-12-10_153012
+```
+
+ファイルを直接指定することもできます（`record_session.py` を使わずに録ったファイルなど）：
+
+```bash
+python sync_view.py --raw session_raw.txt --video session_video.mp4
+```
+
+### よくある表示
+
+- **再生の最初に「No video frame for primary data」と表示される**：脳波の記録を先に始めるため、動画が始まる前の時間帯です。波形の画面で、少し後ろの時間に移動すると動画が表示されます
+- **再生時に「The video timestamps start over a second…」と表示される**：脳波と動画の開始・終了時刻が1秒以上ずれているという通知です。上と同じ理由で起きるもので、同期には問題ありません
+- **mp4 を単体で再生すると速く見える**：背景の処理などで、実際の録画は毎秒15枚前後になることがあります。各フレームの時刻は `video_frames.csv` に記録しているので、`sync_view.py` で再生すれば正しく同期します
+
+<details>
+<summary>ターミナルを3つ開いて、手動で記録する場合</summary>
+
+`record_session.py` を使わずに、1つずつ起動する方法です。新しいターミナルを開くたびに、リポジトリのフォルダに移動し、方法2（pip）の場合は `.venv` を有効にします（方法1（uv）の場合は、代わりに各コマンドの先頭に `uv run` を付けます）。
+
+```bash
+cd OpenMuse
+source .venv/bin/activate
+```
+
+（Windows では `.venv\Scripts\Activate.ps1` を実行します）
+
+まず、保存先のフォルダを作ります（名前は例です）。
+
+```bash
+mkdir -p recordings/2026-12-10_153012
+```
+
+**ターミナル1：脳波をストリーミングしながら記録する**
+
+```bash
+OpenMuse stream --address <your-muse-address> --record recordings/2026-12-10_153012/eeg.txt
+```
+
+**ターミナル2：生の波形を見る**（ターミナル1で接続できてから実行します）
+
+```bash
+OpenMuse view
+```
+
+**ターミナル3：動画を録画する**
+
+```bash
+python record_video.py --output recordings/2026-12-10_153012/video.mp4 --camera 1 --background image --background-image backgrounds/sample.jpg
+```
+
+- `--camera`：1-1 で調べた番号
+- `--background`：`none`（そのまま）/ `blur`（ぼかし）/ `image`（画像に差し替え）
+- `--background-image`：`image` のときに使う画像
+
+**止める**：ターミナル3の動画ウィンドウで `q` を押してから、ターミナル1で Ctrl+C を押します。ターミナル2の波形のウィンドウは閉じます。
+
+**再生する**
+
+```bash
+python sync_view.py recordings/2026-12-10_153012
+```
+
+</details>
 
 
 

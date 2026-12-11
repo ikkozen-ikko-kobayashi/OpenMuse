@@ -1,0 +1,16 @@
+# Settings for record_session.py.
+# Copy this file to session_config.toml and edit it (session_config.toml is
+# git-ignored, so your device address stays private).
+
+# Muse device address, as shown by `OpenMuse find`.
+address = ""
+
+# Camera index. Run `python list_cameras.py` to see which index is which camera.
+camera = 0
+
+# Background effect: "none", "blur" or "image".
+background = "none"
+
+# Image used when background = "image". A path relative to this folder works.
+# Use a 16:9 image (e.g. 1920x1080) - other shapes are stretched to fit.
+background_image = "backgrounds/sample.jpg"

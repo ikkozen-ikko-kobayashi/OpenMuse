@@ -9,6 +9,8 @@ Both files just need to be timestamped on the same UTC wall clock:
 No LSL/XDF needed for this - we just align both time axes directly.
 
 Usage:
+    python sync_view.py                              # latest folder in recordings/
+    python sync_view.py recordings/2026-12-10_153012 # a session from record_session.py
     python sync_view.py --raw session1_raw.txt --video session1_video.mp4
 
     (video frames CSV defaults to <video>_frames.csv)
@@ -16,6 +18,7 @@ Usage:
 
 import argparse
 from datetime import datetime
+from pathlib import Path
 
 import mne
 import pandas as pd
@@ -100,10 +103,44 @@ def _frames_csv_path(video_path: str) -> str:
     return f"{base}_frames.csv"
 
 
+RECORDINGS_DIR = Path(__file__).resolve().parent / "recordings"
+
+
+def _resolve_session(session: str | None) -> tuple[str, str]:
+    """Return (eeg.txt, video.mp4) of a record_session.py folder.
+
+    With no folder given, the newest one in recordings/ is used (folder names
+    are start times, so the last name in sorted order is the newest).
+    """
+    if session is None:
+        folders = sorted(p for p in RECORDINGS_DIR.glob("*") if p.is_dir())
+        if not folders:
+            raise SystemExit(
+                f"No recordings found in {RECORDINGS_DIR}. Record one with "
+                "`python record_session.py`, or pass --raw and --video."
+            )
+        folder = folders[-1]
+        print(f"Playing the latest recording: {folder.name}")
+    else:
+        folder = Path(session)
+    eeg, video = folder / "eeg.txt", folder / "video.mp4"
+    for path in (eeg, video):
+        if not path.is_file():
+            raise SystemExit(f"Not found: {path}")
+    return str(eeg), str(video)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", default="session1_raw.txt", help="OpenMuse raw text file")
-    parser.add_argument("--video", default="session1_video.mp4", help="Video file")
+    parser.add_argument(
+        "session",
+        nargs="?",
+        default=None,
+        help="Session folder made by record_session.py (default: the latest "
+        "one in recordings/). Ignored when --raw and --video are given.",
+    )
+    parser.add_argument("--raw", default=None, help="OpenMuse raw text file")
+    parser.add_argument("--video", default=None, help="Video file")
     parser.add_argument(
         "--video-frames",
         default=None,
@@ -188,6 +225,10 @@ def main() -> None:
     args = parser.parse_args()
     if (args.spectrum_ymin is None) != (args.spectrum_ymax is None):
         parser.error("--spectrum-ymin and --spectrum-ymax must be given together.")
+    if (args.raw is None) != (args.video is None):
+        parser.error("--raw and --video must be given together.")
+    if args.raw is None:
+        args.raw, args.video = _resolve_session(args.session)
 
     video_frames_path = args.video_frames or _frames_csv_path(args.video)
 

@@ -19,3 +19,11 @@ validation/*.txt
 /session_raw_*.txt
 /camera_*.jpg
 /data_*.txt
+
+# Session recordings made by record_session.py, and the personal config it reads
+/recordings/
+/session_config.toml
+
+# Your own background images (only the bundled sample is tracked)
+/backgrounds/*
+!/backgrounds/sample.jpg
