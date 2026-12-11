@@ -223,21 +223,45 @@ Windows（PowerShell）：
 copy session_config.example.toml session_config.toml
 ```
 
-`session_config.toml` をテキストエディタで開き、次の項目を書き換えます。
+`session_config.toml` をテキストエディタで開き、次の3つの項目を**自分の環境に合わせて**書き換えます。
 
 ```toml
 address = "<OpenMuse find で表示されたアドレス>"     # 例：00:55:DA:B9:FA:20
 camera = 1                                          # 1-1 で調べた番号
 background = "image"                                # none（そのまま）/ blur（ぼかし）/ image（画像に差し替え）
-background_image = "backgrounds/sample.jpg"         # image のときに使う画像
 ```
+
+`background` には、次の3つのどれかを書きます。
+
+```toml
+# そのまま（背景を加工しない）
+background = "none"
+```
+
+```toml
+# ぼかし（背景をぼかす。画像は不要）
+background = "blur"
+```
+
+```toml
+# 画像に差し替え（背景をサンプル画像 backgrounds/sample.jpg に置き換える場合）
+background = "image"
+```
+
+背景を**自分の好きな画像**にしたい場合、`background_image` の行を追加します（詳しくは 1-3）。
 
 - `session_config.toml` は commit されない設定になっているので、自分のアドレスが公開されることはありません
 
-**1-3. 背景画像を選ぶ（`background = "image"` のときだけ）**
+**1-3. 背景を自分の画像にする（任意）**
 
-- サンプルの背景画像 `backgrounds/sample.jpg`（窓辺の観葉植物。Alina Kakshapati さんの [CC0 の写真](https://wordpress.org/photos/photo/2346a53b34/) を 16:9 に切り抜いたもの）が入っているので、そのまま使えます
-- 自分の画像を使う場合は、`backgrounds/` フォルダに置き、`background_image` にそのパスを書きます（例：`backgrounds/my_room.jpg`）。`backgrounds/` に置いた自分の画像は commit されません
+- `background = "image"` だけを書いた場合は、サンプルの背景画像 `backgrounds/sample.jpg`（窓辺の観葉植物。Alina Kakshapati さんの [CC0 の写真](https://wordpress.org/photos/photo/2346a53b34/) を 16:9 に切り抜いたもの）が使われます
+- 自分の画像を使う場合は、`backgrounds/` フォルダに置き、`session_config.toml` に `background_image` の行を追加してそのパスを書きます。`backgrounds/` に置いた自分の画像は commit されません
+
+  ```toml
+  background = "image"
+  background_image = "backgrounds/my_room.jpg"
+  ```
+
 - 画像はカメラの映像と同じ大きさに引き伸ばされます。ゆがませたくない場合は、**カメラと同じ横長（16:9）の画像**（例：1920×1080）を使ってください
 - 素材サイトの画像などを使う場合は、録画した動画を公開してよいか、利用規約を確認してください
 
@@ -337,7 +361,7 @@ python record_video.py --output recordings/2026-12-10_153012/video.mp4 --camera 
 
 - `--camera`：1-1 で調べた番号
 - `--background`：`none`（そのまま）/ `blur`（ぼかし）/ `image`（画像に差し替え）
-- `--background-image`：`image` のときに使う画像
+- `--background-image`：`image` のときに使う画像（`image` のときは必須）
 
 **止める**：ターミナル3の動画ウィンドウで `q` を押してから、ターミナル1で Ctrl+C を押します。ターミナル2の波形のウィンドウは閉じます。
 

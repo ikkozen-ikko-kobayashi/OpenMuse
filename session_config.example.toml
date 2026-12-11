@@ -11,6 +11,7 @@ camera = 0
 # Background effect: "none", "blur" or "image".
 background = "none"
 
-# Image used when background = "image". A path relative to this folder works.
-# Use a 16:9 image (e.g. 1920x1080) - other shapes are stretched to fit.
-background_image = "backgrounds/sample.jpg"
+# Only to use your own image with background = "image" (default: the bundled
+# backgrounds/sample.jpg). A path relative to this folder works. Use a 16:9
+# image (e.g. 1920x1080) - other shapes are stretched to fit.
+# background_image = "backgrounds/my_room.jpg"

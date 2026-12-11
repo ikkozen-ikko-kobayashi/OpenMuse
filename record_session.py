@@ -29,6 +29,7 @@ REPO = Path(__file__).resolve().parent
 CONFIG_PATH = REPO / "session_config.toml"
 EXAMPLE_PATH = REPO / "session_config.example.toml"
 RECORDINGS_DIR = REPO / "recordings"
+DEFAULT_BACKGROUND_IMAGE = "backgrounds/sample.jpg"
 IS_WINDOWS = os.name == "nt"
 
 EEG_WAIT_SEC = 60  # how long to wait for the Muse to connect and send data
@@ -70,7 +71,7 @@ def load_config() -> dict:
     if background not in ("none", "blur", "image"):
         sys.exit(f"'background' must be none, blur or image (got {background!r}).")
     if background == "image":
-        image = Path(config.get("background_image", ""))
+        image = Path(config.get("background_image") or DEFAULT_BACKGROUND_IMAGE)
         if not image.is_absolute():
             image = REPO / image
         if not image.is_file():
