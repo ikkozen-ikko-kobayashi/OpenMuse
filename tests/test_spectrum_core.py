@@ -1,4 +1,4 @@
-"""Unit tests for the Qt-independent logic in spectrum_browser.py.
+"""Unit tests for the Qt-independent logic in spectrum_core.py (used by spectrum_browser.py).
 
 Only tests the pure functions (step bucketing, window clipping, PSD
 computation) - does not instantiate `SpectrumBrowser` itself, since that
@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from spectrum_browser import compute_step, welch_psd_uv2, window_bounds
+from spectrum_core import compute_step, welch_psd_uv2, window_bounds
 
 
 class TestComputeStep:
