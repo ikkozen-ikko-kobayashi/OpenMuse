@@ -9,6 +9,7 @@ Features:
 - Visuals: Battery Text (Top Right), Y-Axis Ticks, Detailed Grid, Signal Quality.
 """
 
+import signal
 import sys
 import time
 import numpy as np
@@ -102,6 +103,7 @@ class RealtimeViewer:
         self.window_duration = window_duration
         self.verbose = verbose
         self.start_time = time.time()
+        self._stop_requested = False
 
         # --- 1. Channel Configuration ---
         self.channel_info = []
@@ -287,8 +289,15 @@ class RealtimeViewer:
             )
             self.lbl_names.append(t)
 
-            # Quality (Right)
-            q = TextVisual("", color="green", font_size=7, bold=True, anchor_x="left")
+            # Quality (right edge, right-aligned so longer values stay on screen)
+            q = TextVisual(
+                "",
+                color="green",
+                font_size=7,
+                bold=True,
+                anchor_x="right",
+                anchor_y="center",
+            )
             self.lbl_qual.append(q)
 
             # Ticks
@@ -394,6 +403,15 @@ class RealtimeViewer:
         self.grid_zero_vbo = gloo.VertexBuffer(np.array(zero_pts, dtype=np.float32))
 
     def on_timer(self, event):
+        if self._stop_requested:
+            # close() runs on_close, which disconnects the LSL streams.
+            # quit() alone would leave those receiver threads running.
+            try:
+                self.canvas.close()
+            finally:
+                app.quit()
+            return
+
         # 1. Battery Update
         if self.battery_stream_idx is not None:
             try:
@@ -568,7 +586,7 @@ class RealtimeViewer:
 
             # Quality
             lbl_q = self.lbl_qual[ch["data_idx"]]
-            lbl_q.pos = (w * 0.96, y_px_center)
+            lbl_q.pos = (w * 0.98, y_px_center)
             lbl_q.font_size = max(4, int(BASE_FONT_QUAL * scale_factor))
             if ch["is_eeg"] and len(ch["quality_buf"]) > 50:
                 imp = np.std(ch["quality_buf"])
@@ -622,6 +640,8 @@ class RealtimeViewer:
 
     def on_resize(self, event):
         w, h = event.size
+        # Qt resets glViewport to device pixels before paintGL, so this does
+        # not stick. Do not set it again from on_draw.
         gloo.set_viewport(0, 0, w, h)
 
         # Device label position
@@ -639,7 +659,8 @@ class RealtimeViewer:
             all_labels.extend(group)
 
         for t in all_labels:
-            t.transforms.configure(canvas=self.canvas, viewport=(0, 0, w, h))
+            # Omit viewport so VisPy uses the canvas physical size (Retina).
+            t.transforms.configure(canvas=self.canvas)
 
         self._update_time_labels()
 
@@ -820,6 +841,13 @@ def view(stream_name=None, address=None, window_duration=10.0, **kwargs):
     v.device_id = selected_device_id
     v.lbl_device.text = f"Device: {selected_device_id}"
     v.show()
+
+    def _request_stop(signum, frame):
+        v._stop_requested = True
+
+    signal.signal(signal.SIGINT, _request_stop)
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, _request_stop)
 
     try:
         app.run()
