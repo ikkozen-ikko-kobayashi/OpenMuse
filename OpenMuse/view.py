@@ -88,10 +88,10 @@ _EEG_DISPLAY_ORDER = {
     "EEG_TP10": 3,
 }
 _EEG_DISPLAY_LABELS = {
-    "EEG_AF7": "EEG_AF7\n（左額）",
-    "EEG_AF8": "EEG_AF8\n（右額）",
-    "EEG_TP9": "EEG_TP9\n（左耳付近）",
-    "EEG_TP10": "EEG_TP10\n（右耳付近）",
+    "EEG_AF7": "EEG_AF7（左額）",
+    "EEG_AF8": "EEG_AF8（右額）",
+    "EEG_TP9": "EEG_TP9（左耳付近）",
+    "EEG_TP10": "EEG_TP10（右耳付近）",
 }
 
 
@@ -578,7 +578,7 @@ class RealtimeViewer:
             y_px_top = h * (1.0 - (y_rel_center + slot_h_rel * padding_factor))
             y_px_bot = h * (1.0 - (y_rel_center - slot_h_rel * padding_factor))
 
-            # Name (two-line, left-aligned so Japanese is not clipped)
+            # Name (one line, left-aligned so Japanese is not clipped)
             label_x = max(8, w * 0.012)
             lbl_name = self.lbl_names[ch["data_idx"]]
             lbl_name.pos = (label_x, y_px_center)
