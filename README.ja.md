@@ -15,7 +15,7 @@
 
 *The Open Python Muse S Athena EEG Decoder*
 
-![CI](https://github.com/DominiqueMakowski/OpenMuse/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/ikkozen-ikko-kobayashi/OpenMuse/actions/workflows/ci.yml/badge.svg)
 ![Muse S Athena](media/device.webp)
 
 本ソフトウェアは、**Muse S Athena** ヘッドバンドからの信号の記録、LSL 経由のストリーミング、および可視化を可能にします。
