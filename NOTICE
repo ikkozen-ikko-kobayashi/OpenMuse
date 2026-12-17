@@ -1,0 +1,17 @@
+This repository is a fork of https://github.com/DominiqueMakowski/OpenMuse.
+
+The MIT License in the LICENSE file applies to the additions and modifications made in this fork. Examples include files added here (record_session.py, spectrum_core.py, session_config.example.toml, and others) and changes to existing files (OpenMuse/view.py and others). The exact set of additions and modifications is the one recorded in the git history.
+
+Copyright in the code that was already present upstream remains with Dominique Makowski and contributors. Those files are included on the basis of the MIT declaration in the upstream pyproject.toml ("License :: OSI Approved :: MIT License"). That classifier has been present since the initial commit on 2025-09-24. The upstream repository does not include a LICENSE file. A request to add one was opened on 2026-12-08 and had no reply as of 2026-12-17:
+
+https://github.com/DominiqueMakowski/OpenMuse/issues/34
+
+Other materials
+
+models/selfie_segmenter.tflite
+    A MediaPipe model, distributed under the Apache License 2.0.
+    https://www.apache.org/licenses/LICENSE-2.0
+
+backgrounds/sample.jpg
+    Cropped to 16:9 from a CC0 photo by Alina Kakshapati, WordPress Photo Directory:
+    https://wordpress.org/photos/photo/2346a53b34/

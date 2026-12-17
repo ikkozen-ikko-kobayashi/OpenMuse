@@ -3,12 +3,13 @@
 > [!NOTE]
 > このリポジトリは [DominiqueMakowski/OpenMuse](https://github.com/DominiqueMakowski/OpenMuse) の fork です。
 > Muse の脳波の記録と並行して Web カメラの動画を録画し、両方を時刻を合わせて表示するツールを追加しています
-> （`record_video.py`, `sync_view.py`, `spectrum_browser.py`, `background.py`, `list_cameras.py`, `eeg_frequency_analysis.py`）。
+> （`record_session.py`, `record_video.py`, `sync_view.py`, `spectrum_browser.py`, `background.py`, `list_cameras.py`, `eeg_frequency_analysis.py`）。
 > また、`OpenMuse view` の表示を変えています：AUX チャンネルを表示せず、EEG を AF7・AF8・TP9・TP10 の順に並べ、チャンネル名に電極の位置（左額など）を日本語で添えています（Linux では Noto Sans CJK JP などの日本語フォントが必要です）。
 > English: [README.md](README.md)
 >
 > **ライセンス：** fork 元は `pyproject.toml` で MIT ライセンスと表明していますが、LICENSE ファイルは含まれていません。
 > この fork で追加した部分は MIT ライセンスで公開します（© 2026 Ikko Kobayashi）。
+> その範囲と upstream の扱いは [NOTICE](NOTICE) を参照してください。
 > `models/selfie_segmenter.tflite` は MediaPipe のモデルで、Apache License 2.0 で配布されています。
 > `backgrounds/sample.jpg` は、Alina Kakshapati さんの写真（[WordPress 写真ディレクトリ](https://wordpress.org/photos/photo/2346a53b34/)、CC0）を 16:9 に切り抜いたものです。
 
